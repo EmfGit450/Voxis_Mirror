@@ -69,19 +69,3 @@ export class MeshData {
   }
 
 }
-
-export class VoxelData {
-  width: number;
-  height: number;
-  depth: number;
-
-  data: Uint32Array;
-
-  constructor(dims: Vector3, data: Uint32Array) {
-    this.width = dims.x;
-    this.height = dims.y;
-    this.depth = dims.z;
-
-    this.data = data;
-  }
-}

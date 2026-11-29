@@ -17,15 +17,8 @@ export class Renderer {
 
   depthTexture!: GPUTexture;
 
-  shaderModules!: {
-    triangle: GPUShaderModule;
-    //voxel: GPUShaderModule;
-  };
-
-  pipelines!: {
-    triangle: GPURenderPipeline;
-    //voxel: GPURenderPipeline;
-  };
+  shaderModule!: GPUShaderModule;
+  pipeline!: GPURenderPipeline;
 
 
   world: World | undefined = undefined;
@@ -75,16 +68,12 @@ export class Renderer {
 
     App.Log("Configured GPUCanvasContext");
 
-    const triangleShaderModule = this.device.createShaderModule({
+    this.shaderModule = this.device.createShaderModule({
       label: "triangle mesh shader module",
       code: basicShader
     });
 
     App.Log("Created triangle shader module");
-
-    this.shaderModules = {
-      triangle: triangleShaderModule,
-    };
 
     this.depthTexture = this.device.createTexture({
       label: "depth texture",
@@ -93,11 +82,11 @@ export class Renderer {
       usage: GPUTextureUsage.RENDER_ATTACHMENT,
     });
 
-    const trianglePipeline = this.device.createRenderPipeline({
+    this.pipeline = this.device.createRenderPipeline({
       label: "triangle mesh pipeline",
       layout: "auto",
       vertex: {
-        module: this.shaderModules.triangle,
+        module: this.shaderModule,
         buffers: [{
           arrayStride: 32, //1 uint32 and 7 float32 for 1 vertex, 32 bytes
           attributes: [
@@ -108,7 +97,7 @@ export class Renderer {
         }]
       },
       fragment: {
-        module: triangleShaderModule,
+        module: this.shaderModule,
         targets: [{
           format: presentationFormat,
           blend: {
@@ -132,10 +121,6 @@ export class Renderer {
 
     App.Log("Created triangle rendering pipeline");
 
-    this.pipelines = {
-      triangle: trianglePipeline
-    };
-
 
     this.vertexBuffer = this.device.createBuffer({
       size: 32 * 1000,
@@ -155,7 +140,7 @@ export class Renderer {
 
     this.uniformsBindGroup = this.device.createBindGroup({
       label: "bind group for uniforms",
-      layout: trianglePipeline.getBindGroupLayout(1),
+      layout: this.pipeline.getBindGroupLayout(1),
       entries: [
         { binding: 0, resource: this.cameraMatrixBuffer },
         { binding: 1, resource: this.projectionMatrixBuffer }
@@ -172,7 +157,7 @@ export class Renderer {
 
     this.storageBufferBindGroup = this.device.createBindGroup({
       label: "bind group for storage buffer(s)",
-      layout: trianglePipeline.getBindGroupLayout(0),
+      layout: this.pipeline.getBindGroupLayout(0),
       entries: [
         { binding: 0, resource: this.worldMatricesStorageBuffer }
       ]
@@ -238,7 +223,7 @@ export class Renderer {
 
     const pass = encoder.beginRenderPass(this.renderPassDescriptor);
 
-    pass.setPipeline(this.pipelines.triangle);
+    pass.setPipeline(this.pipeline);
 
     pass.setBindGroup(0, this.storageBufferBindGroup);
     pass.setBindGroup(1, this.uniformsBindGroup);

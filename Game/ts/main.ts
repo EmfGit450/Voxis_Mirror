@@ -1,21 +1,7 @@
 import { Renderer } from "./webgpu/renderer"
 import { World } from "./world";
-import { MeshData, VoxelData } from "./objects";
-import { type Vector3, type Color, Colors } from "./math";
-
-function randUInt(max: number) {
-  return Math.floor(Math.random() * max);
-}
-
-function randU32Array(dims: Vector3) {
-  const size = dims.x * dims.y * dims.z;
-  const array = new Uint32Array(size);
-  for (let i = 0; i < size; i++) {
-    array[i] = randUInt(3);
-  }
-  console.log(array);
-  return array;
-}
+import { MeshData } from "./objects";
+import { type Color, Colors } from "./math";
 
 function cubeVertices(c: Color) {
   return new Float32Array([
@@ -56,18 +42,6 @@ function cubeVertices(c: Color) {
     0, 0.5, -0.5,  0.5,   c.r, c.g, c.b, c.a,
     0, -0.5, -0.5,  0.5,   c.r, c.g, c.b, c.a
   ]);
-}
-
-function test() {
-  return new VoxelData({
-    x: 100,
-    y: 100,
-    z: 100
-  }, randU32Array({
-    x: 100,
-    y: 100,
-    z: 100
-  }));
 }
 
 async function main() {
@@ -119,9 +93,5 @@ async function main() {
   window.c = camera;
 
   console.log(renderer.device, renderer.adapter);
-
-
-  //Voxel Tests
-  test();
 }
 main();
