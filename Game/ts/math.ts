@@ -9,6 +9,14 @@ export type Vector3 = {
   z: number;
 };
 
+export function fillVec3(val: number) {
+  return {
+    x: val,
+    y: val,
+    z: val
+  };
+}
+
 export function scale(vec: Vector3, scalar: number) {
   return {
     x: vec.x * scalar,

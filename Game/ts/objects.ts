@@ -1,6 +1,9 @@
 import { App } from "./declarations";
 import {
   type Vector3,
+  fillVec3,
+  add,
+  subtract,
   translationMatrix,
   scalingMatrix,
   pitchMatrix,
@@ -74,9 +77,36 @@ export class MeshData {
 
 
 
-
+const CHUNK_EXTENT = 32; //32 in all dimensions
 
 class Chunk {
+  data: Uint16Array;
+
   vertices: Float32Array;
-  
+
+  worldPos: Vector3;
+  minPos: Vector3;
+  maxPos: Vector3;
+
+  constructor(worldPos: Vector3, data: Uint16Array) {
+    this.worldPos = worldPos;
+    this.minPos = subtract(worldPos, fillVec3(CHUNK_EXTENT / 2));
+    this.maxPos = add(worldPos, fillVec3(CHUNK_EXTENT / 2));
+
+    if (data.length != CHUNK_EXTENT ** 3) {
+      App.Error(`length of data array provided for chunk constructor is not equal to ${CHUNK_EXTENT ** 3}`);
+    }
+
+    this.data = data;
+
+    const im: number[] = [];
+
+    for (let i = 0; i < CHUNK_EXTENT ** 3; i++) {
+      im.push(
+
+      )
+    }
+
+    this.vertices = new Float32Array(im);
+  }
 }
