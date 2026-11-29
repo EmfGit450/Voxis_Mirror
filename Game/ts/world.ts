@@ -1,11 +1,10 @@
 import { App } from "./declarations";
 
-import { MeshData, Chunk } from "./objects"
+import { Chunk } from "./objects"
 import { Renderer } from "./webgpu/renderer";
 import { Camera } from "./camera";
 
 export class World {
-  meshes: MeshData[] = [];
   chunks: Chunk[] = [];
 
   renderer: Renderer;
@@ -23,11 +22,9 @@ export class World {
     renderer.device.queue.writeBuffer(renderer.projectionMatrixBuffer, 0, this.camera.projectionMatrix);
   }
 
-  addMesh(mesh: MeshData) {
-    this.meshes.push(mesh);
-    this.renderer.addMeshData(mesh);
-
-    App.Log(`Added mesh '${mesh.name}' to world`);
+  addChunk(chunk: Chunk) {
+    this.chunks.push(chunk);
+    App.Log(`Added a chunk to world`);
   }
 
   addChunk()

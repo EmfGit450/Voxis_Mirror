@@ -85,7 +85,7 @@ enum Normal {
 }
 
 function packVertex(x: number, y: number, z: number,
-                    normal: Normal, typeid: number = 1) {
+                    normal: Normal, typeId: number = 1) {
   return (
     (x & 0x3f) |
     ((y & 0x3f) << 6) |
@@ -174,12 +174,13 @@ class Chunk {
   vertices: Float32Array;
   indices: Uint32Array;
 
-  vertexBuffer: GPUBuffer;
-  indexBuffer: GPUBuffer;
-
   worldPos: Vector3;
   minPos: Vector3;
   maxPos: Vector3;
+
+  vertexBuffer: GPUBuffer;
+  indexBuffer: GPUBuffer;
+  worldPosBuffer: GPUBuffer;
 
   constructor(worldPos: Vector3, data: Uint16Array, world: World) {
     this.world = world;
@@ -227,16 +228,27 @@ class Chunk {
     const device = this.world.renderer.device;
 
     this.vertexBuffer = device.createBuffer({
-      size: BLOCKS_PER_CHUNK * 24 * 4,
+      size: vertices.byteLength,
       usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
     });
 
     device.queue.writeBuffer(this.vertexBuffer, 0, this.vertices);
 
     this.indexBuffer = device.createBuffer({
-      size: BLOCKS_PER_CHUNK * 24 * 4,
+      size: indices.byteLength,
+      usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST
     });
-  }
 
-  
+    device.queue.writeBuffer(this.indexBuffer, 0, this.indices);
+
+    this.worldPosBuffer = device.createBuffer({
+      size: 3 * 4,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+    });
+
+    device.queue.writeBuffer(this.worldPosBuffer, 0,
+                             new Float32Array([this.minPos.x, this.minPos.y, this.minPos.z]));
+
+    this.world.addChunk(this);
+  }
 }

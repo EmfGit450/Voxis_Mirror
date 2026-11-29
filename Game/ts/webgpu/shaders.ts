@@ -1,33 +1,45 @@
-export const basicShader = `
-  @group(0) @binding(0) var<uniform> currWorldMat: mat4x4<f32>;
+export const chunkShader = `
+  @group(0) @binding(0) var<uniform> currWorldPos: vec3f;
 
   @group(1) @binding(0) var<uniform> cameraMat: mat4x4<f32>;
   @group(1) @binding(1) var<uniform> projectionMat: mat4x4<f32>;
 
-  struct Vertex {
-    @location(0) pos: vec3f,
-    @location(1) color: vec4f
-  }
-
   struct VSOutput {
     @builtin(position) pos: vec4f,
-    @location(0) color: vec4f
+    @location(0) normal: vec3f,
+    @location(1) typeId: vec4f
   }
 
+  const NORMALS: array<vec3f> = (
+    vec3f(1, 0, 0),
+    vec3f(0, 1, 0),
+    vec3f(0, 0, 1),
+    vec3f(-1, 0, 0),
+    vec3f(0, -1, 0),
+    vec3f(0, 0, -1)
+  );
+
   @vertex
-  fn vs(vert: Vertex) -> VSOutput {
+  fn vs(@location(0) packed: u32) -> VSOutput {
     var vsOut: VSOutput;
 
-    let worldPos = currWorldMat * vec4f(vert.pos, 1.0);
+    let x = f32(packed & 63u);
+    let y = f32((packed >> 6u) & 63u);
+    let z = f32((packed >> 12u) & 63u);
+    let normal = (packed >> 18u) & 7u;
+    let typeId = packed >> 21u;
+
+    let worldPos = vec4f(x, y, z, 1.0) + vec4f(currWorldPos, 0.0);
     let cameraPos = cameraMat * worldPos;
     vsOut.pos = projectionMat * cameraPos;
 
-    vsOut.color = vert.color;
+    vsOut.normal = NORMALS[normal];
+    vsOut.typeId = typeId;
     return vsOut;
   }
 
   @fragment
   fn fs(vsOut: VSOutput) -> @location(0) vec4f {
-    return vsOut.color;
+    return vec4f(1.0); //dummy
   }
 `;

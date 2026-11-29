@@ -81,10 +81,9 @@ export class Renderer {
       vertex: {
         module: this.shaderModule,
         buffers: [{
-          arrayStride: 32, //1 uint32 and 7 float32 for 1 vertex, 32 bytes
+          arrayStride: 4,
           attributes: [
-            { shaderLocation: 0, offset: 0, format: "float32x3" }, //3 for pos
-            { shaderLocation: 1, offset: 4, format: "float32x4" } //4 for color,12 byte offset
+            { shaderLocation: 0, offset: 0, format: "uint32" }, //one uint32
           ]
         }]
       },
@@ -195,11 +194,15 @@ export class Renderer {
 
     const pass = encoder.beginRenderPass(this.renderPassDescriptor);
 
-    pass.setPipeline(this.pipeline);
+    pass.setBindGroup(1, this.uniformsBindGroup);
 
-    pass.setVertexBuffer(0, this.vertexBuffer);
-
-    pass.draw();
+    for (const chunk of this.world.chunks) {
+      pass.setPipeline(this.pipeline);
+      pass.setBindGroup(0, chunk.)
+      pass.setVertexBuffer(0, chunk.vertexBuffer);
+      pass.setIndexBuffer(chunk.indexBuffer, "uint32"); // matches Uint32Array
+      pass.drawIndexed(chunk.indices.length);
+    }
 
     pass.end();
 
