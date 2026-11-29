@@ -17,7 +17,6 @@ export class MeshData {
   name: string;
 
   vertexCount: number;
-  // leave the first value of each vertex arbitrary, that is set up by the renderer
   vertices: Float32Array;
 
   worldMatrix: Float32Array<ArrayBuffer>;
@@ -28,8 +27,8 @@ export class MeshData {
 
   world: World;
 
-  meshIndex!: number;
-  vertexBufferByteOffset!: number;
+  vertexBuffer!: GPUBuffer;
+  worldMatBuffer!: GPUBuffer;
 
   /*
     for rotation, x is the roll,
@@ -41,10 +40,10 @@ export class MeshData {
     this.name = name;
 
     this.vertexCount = vertexCount;
-    if (vertices && vertices.length != vertexCount * 8) {
+    if (vertices && vertices.length != vertexCount * 7) {
       App.Error("vertices in vertex array does not match vertex count");
     }
-    this.vertices = vertices; //1 uint32 and 7 floats per vertex
+    this.vertices = vertices; //7 floats per vertex
 
     this.worldMatrix = new Float32Array(16);
     this.worldMatrix[0] = 1;
@@ -68,7 +67,7 @@ export class MeshData {
 
     this.worldMatrix = matmul4x4(transMat, matmul4x4(rotationMat, scaleMat));
 
-    this.world.renderer.updateMeshWorldMatrixBuffer(this.meshIndex * 64, this.worldMatrix);
+    
   }
 
 }
@@ -78,11 +77,15 @@ export class MeshData {
 
 
 const CHUNK_EXTENT = 32; //32 in all dimensions
+const BLOCKS_PER_CHUNK = CHUNK_EXTENT ** 3;
 
 class Chunk {
   data: Uint16Array;
 
   vertices: Float32Array;
+
+  vertexBuffer: GPUBuffer;
+  indexBuffer: GPUBuffer;
 
   worldPos: Vector3;
   minPos: Vector3;
@@ -99,14 +102,62 @@ class Chunk {
 
     this.data = data;
 
-    const im: number[] = [];
+    const vertices: number[] = [];
 
-    for (let i = 0; i < CHUNK_EXTENT ** 3; i++) {
-      im.push(
+    for (let i = 0; i < BLOCKS_PER_CHUNK; i++) {
+      if (data[i] === 0) continue;
 
-      )
+      const x = i % CHUNK_EXTENT;
+      const y = Math.floor(i / CHUNK_EXTENT) % CHUNK_EXTENT;
+      const z = Math.floor(i / (CHUNK_EXTENT * CHUNK_EXTENT));
+
+      const cx = this.minPos.x + x + 0.5;
+      const cy = this.minPos.y + y + 0.5;
+      const cz = this.minPos.z + z + 0.5;
+
+      vertices.push(
+        //dummy color values for now
+        cx - 0.5, cy - 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx - 0.5, cy + 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx + 0.5, cy + 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx - 0.5, cy - 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx + 0.5, cy + 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx + 0.5, cy - 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx - 0.5, cy - 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx - 0.5, cy + 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx + 0.5, cy + 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx - 0.5, cy - 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx + 0.5, cy + 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx + 0.5, cy - 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx + 0.5, cy - 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx + 0.5, cy - 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx + 0.5, cy + 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx + 0.5, cy - 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx + 0.5, cy + 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx + 0.5, cy + 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx - 0.5, cy - 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx - 0.5, cy - 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx - 0.5, cy + 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx - 0.5, cy - 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx - 0.5, cy + 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx - 0.5, cy + 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx - 0.5, cy + 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx + 0.5, cy + 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx + 0.5, cy + 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx - 0.5, cy + 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx + 0.5, cy + 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx - 0.5, cy + 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx - 0.5, cy - 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx + 0.5, cy - 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx + 0.5, cy - 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx - 0.5, cy - 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx + 0.5, cy - 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
+        cx - 0.5, cy - 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
+      );
     }
 
-    this.vertices = new Float32Array(im);
+    this.vertices = new Float32Array(vertices);
   }
+
+  
 }

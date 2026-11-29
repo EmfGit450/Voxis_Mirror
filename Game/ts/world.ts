@@ -1,12 +1,12 @@
 import { App } from "./declarations";
 
-import { MeshData } from "./objects"
+import { MeshData, Chunk } from "./objects"
 import { Renderer } from "./webgpu/renderer";
 import { Camera } from "./camera";
 
 export class World {
   meshes: MeshData[] = [];
-  //voxelObjects: VoxelData[] = [];
+  chunks: Chunk[] = [];
 
   renderer: Renderer;
 
@@ -29,5 +29,7 @@ export class World {
 
     App.Log(`Added mesh '${mesh.name}' to world`);
   }
+
+  addChunk()
 
 }

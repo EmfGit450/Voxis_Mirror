@@ -29,6 +29,9 @@ export class Renderer {
 
   uniformsBindGroup!: GPUBindGroup;
 
+  currWorldMatrixBuffer!: GPUBuffer;
+  currWorldMatBindGroup!: GPUBindGroup;
+
 
   prevTime: number | null = null;
   deltaFrameTime: number | null = null; //milliseconds
@@ -143,11 +146,11 @@ export class Renderer {
 
 
     this.currWorldMatrixBuffer = this.device.createBuffer({
-      size: 16 * 4 * 100,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+      size: 16 * 4,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
     });
 
-    this.currWorldMatBufferBindGroup = this.device.createBindGroup({
+    this.currWorldMatBindGroup = this.device.createBindGroup({
       label: "bind group for storage buffer(s)",
       layout: this.pipeline.getBindGroupLayout(0),
       entries: [
@@ -224,6 +227,8 @@ export class Renderer {
 
     pass.draw(this.vertexBufferUsedSize / 32); //usedByteSize is vertexCount * bytesPerVertex
 
+    for ()
+
     pass.end();
 
     const commandBuffer = encoder.finish();
@@ -296,31 +301,5 @@ export class Renderer {
   updateCameraMatrixBuffer() {
     if (!this.world) App.Error("world for the renderer is undefined");
     this.device.queue.writeBuffer(this.cameraMatrixBuffer, 0, this.world!.camera.cameraMatrix);
-  }
-
-
-  addMeshData(mesh: MeshData) {
-    mesh.meshIndex = this.worldMatricesCount;
-    mesh.vertexBufferByteOffset = this.vertexBufferUsedSize;
-
-    for (let i = 0; i < mesh.vertices.length; i += 8) {
-      mesh.vertices[i] = mesh.meshIndex;
-    }
-
-    App.Log(`meshIndex and vertexBufferByteOffset of mesh '${mesh.name}' set`)
-
-    this.device.queue.writeBuffer(this.vertexBuffer, this.vertexBufferUsedSize, mesh.vertices as Float32Array<ArrayBuffer>);
-    this.vertexBufferUsedSize += mesh.vertices.byteLength;
-
-    App.Log(`Wrote vertex data of mesh '${mesh.name}' to vertex buffer`);
-
-    this.device.queue.writeBuffer(this.worldMatricesStorageBuffer, this.worldMatricesCount * 64, mesh.worldMatrix);
-    this.worldMatricesCount += 1;
-
-    App.Log(`Wrote world matrix of mesh '${mesh.name}' to vertex buffer`);
-  }
-
-  updateMeshWorldMatrixBuffer(byteOffset: number, matrix: Float32Array<ArrayBuffer>) {
-    this.device.queue.writeBuffer(this.worldMatricesStorageBuffer, byteOffset, matrix);
   }
 }
