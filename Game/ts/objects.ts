@@ -70,18 +70,18 @@ export class MeshData {
 
 }
 
-// export class VoxelData {
-//   width: number;
-//   height: number;
-//   depth: number;
+export class VoxelData {
+  width: number;
+  height: number;
+  depth: number;
 
-//   data: Uint16Array; // one uint16 is enough to describe the material
+  data: Uint32Array;
 
-//   constructor(w: number, h: number, d: number) {
-//     this.width = w;
-//     this.height = h;
-//     this.depth = d;
+  constructor(dims: Vector3, data: Uint32Array) {
+    this.width = dims.x;
+    this.height = dims.y;
+    this.depth = dims.z;
 
-//     this.data = new Uint16Array(w * h * d);
-//   }
-// }
+    this.data = data;
+  }
+}
