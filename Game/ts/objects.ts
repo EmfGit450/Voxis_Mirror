@@ -69,3 +69,14 @@ export class MeshData {
   }
 
 }
+
+
+
+
+
+
+
+class Chunk {
+  vertices: Float32Array;
+  
+}

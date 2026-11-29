@@ -24,16 +24,9 @@ export class Renderer {
   world: World | undefined = undefined;
 
 
-  vertexBuffer!: GPUBuffer;
-  vertexBufferUsedSize: number = 0; //bytes
-
   cameraMatrixBuffer!: GPUBuffer;
   projectionMatrixBuffer!: GPUBuffer;
 
-  worldMatricesStorageBuffer!: GPUBuffer;
-  worldMatricesCount: number = 0;
-
-  storageBufferBindGroup!: GPUBindGroup;
   uniformsBindGroup!: GPUBindGroup;
 
 
@@ -90,9 +83,8 @@ export class Renderer {
         buffers: [{
           arrayStride: 32, //1 uint32 and 7 float32 for 1 vertex, 32 bytes
           attributes: [
-            { shaderLocation: 0, offset: 0, format: "float32" }, //meshIndex, stored as f32
-            { shaderLocation: 1, offset: 4, format: "float32x3" }, //3 for pos, 4 byte offset
-            { shaderLocation: 2, offset: 16, format: "float32x4" } //4 for color, 4 + 12 byte offset
+            { shaderLocation: 0, offset: 0, format: "float32x3" }, //3 for pos
+            { shaderLocation: 1, offset: 4, format: "float32x4" } //4 for color,12 byte offset
           ]
         }]
       },
@@ -123,7 +115,7 @@ export class Renderer {
 
 
     this.vertexBuffer = this.device.createBuffer({
-      size: 32 * 1000,
+      size: this.device.limits.maxBufferSize,
       usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
     })
 
@@ -150,16 +142,16 @@ export class Renderer {
     App.Log("Created bind group for uniform buffers");
 
 
-    this.worldMatricesStorageBuffer = this.device.createBuffer({
+    this.currWorldMatrixBuffer = this.device.createBuffer({
       size: 16 * 4 * 100,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
     });
 
-    this.storageBufferBindGroup = this.device.createBindGroup({
+    this.currWorldMatBufferBindGroup = this.device.createBindGroup({
       label: "bind group for storage buffer(s)",
       layout: this.pipeline.getBindGroupLayout(0),
       entries: [
-        { binding: 0, resource: this.worldMatricesStorageBuffer }
+        { binding: 0, resource: this.currWorldMatrixBuffer }
       ]
     });
 

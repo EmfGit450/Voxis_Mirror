@@ -32,7 +32,7 @@ export class Camera {
   rotationLimits: Vector3 = { x: Infinity, y: Infinity, z: Infinity };
 
 
-  movementSpeed: number = 0.5;
+  movementSpeed: number = 0.1;
 
   keys: Record<string, boolean> = {
     "KeyW": false,
