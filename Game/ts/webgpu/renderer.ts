@@ -1,6 +1,6 @@
 import { App } from "../declarations";
 import { clamp } from "../math";
-import { type MeshData } from "../objects";
+import { MeshData, Chunk } from "../objects";
 import { World } from "../world";
 
 import { basicShader } from "./shaders"
@@ -28,9 +28,6 @@ export class Renderer {
   projectionMatrixBuffer!: GPUBuffer;
 
   uniformsBindGroup!: GPUBindGroup;
-
-  currWorldMatrixBuffer!: GPUBuffer;
-  currWorldMatBindGroup!: GPUBindGroup;
 
 
   prevTime: number | null = null;
@@ -117,12 +114,6 @@ export class Renderer {
     App.Log("Created triangle rendering pipeline");
 
 
-    this.vertexBuffer = this.device.createBuffer({
-      size: this.device.limits.maxBufferSize,
-      usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
-    })
-
-
     this.cameraMatrixBuffer = this.device.createBuffer({
       size: 16 * 4,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
@@ -143,20 +134,6 @@ export class Renderer {
     });
 
     App.Log("Created bind group for uniform buffers");
-
-
-    this.currWorldMatrixBuffer = this.device.createBuffer({
-      size: 16 * 4,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
-    });
-
-    this.currWorldMatBindGroup = this.device.createBindGroup({
-      label: "bind group for storage buffer(s)",
-      layout: this.pipeline.getBindGroupLayout(0),
-      entries: [
-        { binding: 0, resource: this.currWorldMatrixBuffer }
-      ]
-    });
 
 
     this.renderPassDescriptor = {
@@ -220,14 +197,9 @@ export class Renderer {
 
     pass.setPipeline(this.pipeline);
 
-    pass.setBindGroup(0, this.storageBufferBindGroup);
-    pass.setBindGroup(1, this.uniformsBindGroup);
-
     pass.setVertexBuffer(0, this.vertexBuffer);
 
-    pass.draw(this.vertexBufferUsedSize / 32); //usedByteSize is vertexCount * bytesPerVertex
-
-    for ()
+    pass.draw();
 
     pass.end();
 

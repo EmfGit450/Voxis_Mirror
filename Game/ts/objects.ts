@@ -79,10 +79,100 @@ export class MeshData {
 const CHUNK_EXTENT = 32; //32 in all dimensions
 const BLOCKS_PER_CHUNK = CHUNK_EXTENT ** 3;
 
+enum Normal {
+  PosX, PosY, PosZ,
+  NegX, NegY, NegZ,
+}
+
+function packVertex(x: number, y: number, z: number,
+                    normal: Normal, typeid: number = 1) {
+  return (
+    (x & 0x3f) |
+    ((y & 0x3f) << 6) |
+    ((z & 0x3f) << 12) |
+    ((normal & 0x7) << 18) |
+    ((materialId & 0x7ff) << 21)
+  ) >>> 0;
+}
+
+function normalToDelta(normal: Normal) {
+  switch (normal) {
+    case Normal.PosX:
+      return 1;
+    case Normal.PosY:
+      return CHUNK_EXTENT;
+    case Normal.PosZ:
+      return CHUNK_EXTENT ** 2;
+    case Normal.PosX:
+      return -1;
+    case Normal.PosY:
+      return -CHUNK_EXTENT;
+    case Normal.PosZ:
+      return -(CHUNK_EXTENT ** 2);
+  }
+}
+
+function pushFace(out: number[], start: Vector3, normal: Normal): number[] {
+  const { x, y, z } = start;
+
+  switch (normal) {
+    case Normal.PosX:
+       out.push(
+        packVertex(x + 0.5, y + 0.5, z - 0.5, Normal.PosX),
+        packVertex(x + 0.5, y + 0.5, z + 0.5, Normal.PosX),
+        packVertex(x + 0.5, y - 0.5, z + 0.5, Normal.PosX),
+        packVertex(x + 0.5, y - 0.5, z - 0.5, Normal.PosX)
+      );
+
+    case Normal.NegX:
+       out.push(
+        packVertex(x - 0.5, y - 0.5, z - 0.5, Normal.NegX),
+        packVertex(x - 0.5, y - 0.5, z + 0.5, Normal.NegX),
+        packVertex(x - 0.5, y + 0.5, z + 0.5, Normal.NegX),
+        packVertex(x - 0.5, y + 0.5, z - 0.5, Normal.NegX)
+      );
+
+    case Normal.PosY:
+       out.push(
+        packVertex(x - 0.5, y + 0.5, z - 0.5, Normal.PosY),
+        packVertex(x - 0.5, y + 0.5, z + 0.5, Normal.PosY),
+        packVertex(x + 0.5, y + 0.5, z + 0.5, Normal.PosY),
+        packVertex(x + 0.5, y + 0.5, z - 0.5, Normal.PosY)
+      );
+
+    case Normal.NegY:
+       out.push(
+        packVertex(x - 0.5, y - 0.5, z - 0.5, Normal.NegY),
+        packVertex(x + 0.5, y - 0.5, z - 0.5, Normal.NegY),
+        packVertex(x + 0.5, y - 0.5, z + 0.5, Normal.NegY),
+        packVertex(x - 0.5, y - 0.5, z + 0.5, Normal.NegY)
+      );
+
+    case Normal.PosZ:
+      out.push(
+        packVertex(x - 0.5, y - 0.5, z + 0.5, Normal.PosZ),
+        packVertex(x + 0.5, y - 0.5, z + 0.5, Normal.PosZ),
+        packVertex(x + 0.5, y + 0.5, z + 0.5, Normal.PosZ),
+        packVertex(x - 0.5, y + 0.5, z + 0.5, Normal.PosZ)
+      );
+
+    case Normal.NegZ:
+      out.push(
+        packVertex(x - 0.5, y - 0.5, z - 0.5, Normal.NegZ),
+        packVertex(x - 0.5, y + 0.5, z - 0.5, Normal.NegZ),
+        packVertex(x + 0.5, y + 0.5, z - 0.5, Normal.NegZ),
+        packVertex(x + 0.5, y - 0.5, z - 0.5, Normal.NegZ)
+      );
+  }
+}
+
 class Chunk {
+  world: World;
+
   data: Uint16Array;
 
   vertices: Float32Array;
+  indices: Uint32Array;
 
   vertexBuffer: GPUBuffer;
   indexBuffer: GPUBuffer;
@@ -91,7 +181,9 @@ class Chunk {
   minPos: Vector3;
   maxPos: Vector3;
 
-  constructor(worldPos: Vector3, data: Uint16Array) {
+  constructor(worldPos: Vector3, data: Uint16Array, world: World) {
+    this.world = world;
+
     this.worldPos = worldPos;
     this.minPos = subtract(worldPos, fillVec3(CHUNK_EXTENT / 2));
     this.maxPos = add(worldPos, fillVec3(CHUNK_EXTENT / 2));
@@ -103,6 +195,7 @@ class Chunk {
     this.data = data;
 
     const vertices: number[] = [];
+    const indices: number[] = [];
 
     for (let i = 0; i < BLOCKS_PER_CHUNK; i++) {
       if (data[i] === 0) continue;
@@ -115,48 +208,34 @@ class Chunk {
       const cy = this.minPos.y + y + 0.5;
       const cz = this.minPos.z + z + 0.5;
 
-      vertices.push(
-        //dummy color values for now
-        cx - 0.5, cy - 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx - 0.5, cy + 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx + 0.5, cy + 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx - 0.5, cy - 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx + 0.5, cy + 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx + 0.5, cy - 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx - 0.5, cy - 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx - 0.5, cy + 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx + 0.5, cy + 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx - 0.5, cy - 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx + 0.5, cy + 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx + 0.5, cy - 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx + 0.5, cy - 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx + 0.5, cy - 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx + 0.5, cy + 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx + 0.5, cy - 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx + 0.5, cy + 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx + 0.5, cy + 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx - 0.5, cy - 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx - 0.5, cy - 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx - 0.5, cy + 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx - 0.5, cy - 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx - 0.5, cy + 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx - 0.5, cy + 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx - 0.5, cy + 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx + 0.5, cy + 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx + 0.5, cy + 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx - 0.5, cy + 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx + 0.5, cy + 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx - 0.5, cy + 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx - 0.5, cy - 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx + 0.5, cy - 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx + 0.5, cy - 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx - 0.5, cy - 0.5, cz - 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx + 0.5, cy - 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
-        cx - 0.5, cy - 0.5, cz + 0.5, 1.0, 1.0, 1.0, 1.0,
-      );
+      for (let f = 0; f < 6; f++) {
+        if (data[i + normalToDelta(i as Normal)]) continue;
+
+        pushFace(vertices, { x: cx, y: cy, z: cz }, f as Normal);
+
+        indices.push(vertices.length - 4, vertices.length - 3, vertices.length - 2,
+                     vertices.length - 2, vertices.length - 1, vertices.length - 4);
+
+        // for each face's normal, if there is a voxel directly in front
+        // of the normal, skip face gen.
+      }
     }
 
     this.vertices = new Float32Array(vertices);
+    this.indices = new Uint32Array(indices);
+
+    const device = this.world.renderer.device;
+
+    this.vertexBuffer = device.createBuffer({
+      size: BLOCKS_PER_CHUNK * 24 * 4,
+      usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+    });
+
+    device.queue.writeBuffer(this.vertexBuffer, 0, this.vertices);
+
+    this.indexBuffer = device.createBuffer({
+      size: BLOCKS_PER_CHUNK * 24 * 4,
+    });
   }
 
   
