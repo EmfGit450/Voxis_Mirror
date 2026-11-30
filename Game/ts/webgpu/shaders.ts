@@ -7,8 +7,8 @@ export const chunkShader = `
   struct VSOutput {
     @builtin(position) pos: vec4f,
     @location(0) normal: vec3f,
-    @location(1) typeId: u32
-  }
+    @location(1) @interpolate(flat) typeId: u32 //not to be interpolated
+  };
 
   const NORMALS: array<vec3f, 6> = array<vec3f, 6>(
     vec3f(1, 0, 0),
@@ -40,6 +40,6 @@ export const chunkShader = `
 
   @fragment
   fn fs(vsOut: VSOutput) -> @location(0) vec4f {
-    return vec4f(1.0); //dummy
+    return vec4f(1.0, 0.5, 0.5, 1.0); //dummy
   }
 `;

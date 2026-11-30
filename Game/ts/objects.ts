@@ -93,6 +93,9 @@ function packVertex(x: number, y: number, z: number,
     ((normal & 0x7) << 18) |
     ((typeId & 0x7ff) << 21)
   ) >>> 0;
+
+  //6 bits for x, 6 for y, 6 for z,
+  //3 for normal, 10 for typeId
 }
 
 function normalToDelta(normal: Normal) {
@@ -121,7 +124,9 @@ function pushFace(out: number[], start: Vector3, normal: Normal): number[] {
         packVertex(x + 0.5, y + 0.5, z - 0.5, Normal.PosX),
         packVertex(x + 0.5, y + 0.5, z + 0.5, Normal.PosX),
         packVertex(x + 0.5, y - 0.5, z + 0.5, Normal.PosX),
-        packVertex(x + 0.5, y - 0.5, z - 0.5, Normal.PosX)
+        packVertex(x + 0.5, y - 0.5, z + 0.5, Normal.PosX),
+        packVertex(x + 0.5, y - 0.5, z - 0.5, Normal.PosX),
+        packVertex(x + 0.5, y + 0.5, z - 0.5, Normal.PosX)
       );
       break;
 
@@ -130,7 +135,9 @@ function pushFace(out: number[], start: Vector3, normal: Normal): number[] {
         packVertex(x - 0.5, y - 0.5, z - 0.5, Normal.NegX),
         packVertex(x - 0.5, y - 0.5, z + 0.5, Normal.NegX),
         packVertex(x - 0.5, y + 0.5, z + 0.5, Normal.NegX),
-        packVertex(x - 0.5, y + 0.5, z - 0.5, Normal.NegX)
+        packVertex(x - 0.5, y + 0.5, z + 0.5, Normal.NegX),
+        packVertex(x - 0.5, y + 0.5, z - 0.5, Normal.NegX),
+        packVertex(x - 0.5, y - 0.5, z - 0.5, Normal.NegX)
       );
       break;
 
@@ -139,7 +146,9 @@ function pushFace(out: number[], start: Vector3, normal: Normal): number[] {
         packVertex(x - 0.5, y + 0.5, z - 0.5, Normal.PosY),
         packVertex(x - 0.5, y + 0.5, z + 0.5, Normal.PosY),
         packVertex(x + 0.5, y + 0.5, z + 0.5, Normal.PosY),
-        packVertex(x + 0.5, y + 0.5, z - 0.5, Normal.PosY)
+        packVertex(x + 0.5, y + 0.5, z + 0.5, Normal.PosY),
+        packVertex(x + 0.5, y + 0.5, z - 0.5, Normal.PosY),
+        packVertex(x - 0.5, y + 0.5, z - 0.5, Normal.PosY)
       );
       break;
 
@@ -148,7 +157,9 @@ function pushFace(out: number[], start: Vector3, normal: Normal): number[] {
         packVertex(x - 0.5, y - 0.5, z - 0.5, Normal.NegY),
         packVertex(x + 0.5, y - 0.5, z - 0.5, Normal.NegY),
         packVertex(x + 0.5, y - 0.5, z + 0.5, Normal.NegY),
-        packVertex(x - 0.5, y - 0.5, z + 0.5, Normal.NegY)
+        packVertex(x + 0.5, y - 0.5, z + 0.5, Normal.NegY),
+        packVertex(x - 0.5, y - 0.5, z + 0.5, Normal.NegY),
+        packVertex(x - 0.5, y - 0.5, z - 0.5, Normal.NegY)
       );
       break;
 
@@ -157,7 +168,9 @@ function pushFace(out: number[], start: Vector3, normal: Normal): number[] {
         packVertex(x - 0.5, y - 0.5, z + 0.5, Normal.PosZ),
         packVertex(x + 0.5, y - 0.5, z + 0.5, Normal.PosZ),
         packVertex(x + 0.5, y + 0.5, z + 0.5, Normal.PosZ),
-        packVertex(x - 0.5, y + 0.5, z + 0.5, Normal.PosZ)
+        packVertex(x + 0.5, y + 0.5, z + 0.5, Normal.PosZ),
+        packVertex(x - 0.5, y + 0.5, z + 0.5, Normal.PosZ),
+        packVertex(x - 0.5, y - 0.5, z + 0.5, Normal.PosZ)
       );
       break;
 
@@ -166,7 +179,9 @@ function pushFace(out: number[], start: Vector3, normal: Normal): number[] {
         packVertex(x - 0.5, y - 0.5, z - 0.5, Normal.NegZ),
         packVertex(x - 0.5, y + 0.5, z - 0.5, Normal.NegZ),
         packVertex(x + 0.5, y + 0.5, z - 0.5, Normal.NegZ),
-        packVertex(x + 0.5, y - 0.5, z - 0.5, Normal.NegZ)
+        packVertex(x + 0.5, y + 0.5, z - 0.5, Normal.NegZ),
+        packVertex(x + 0.5, y - 0.5, z - 0.5, Normal.NegZ),
+        packVertex(x - 0.5, y - 0.5, z - 0.5, Normal.NegZ)
       );
       break;
   }
@@ -178,14 +193,12 @@ export class Chunk {
   data: Uint16Array;
 
   vertices: Float32Array;
-  indices: Uint32Array;
 
   worldPos: Vector3;
   minPos: Vector3;
   maxPos: Vector3;
 
   vertexBuffer: GPUBuffer;
-  indexBuffer: GPUBuffer;
   worldPosBuffer: GPUBuffer;
 
   bindGroup: GPUBindGroup;
@@ -204,7 +217,6 @@ export class Chunk {
     this.data = data;
 
     const vertices: number[] = [];
-    const indices: number[] = [];
 
     for (let i = 0; i < BLOCKS_PER_CHUNK; i++) {
       if (data[i] === 0) continue;
@@ -218,47 +230,38 @@ export class Chunk {
       const cz = this.minPos.z + z + 0.5;
 
       for (let f = 0; f < 6; f++) {
-        if (data[i + normalToDelta(i as Normal)]) continue;
+        if (data[i + normalToDelta(f as Normal)]) continue;
 
         pushFace(vertices, { x: cx, y: cy, z: cz }, f as Normal);
 
-        indices.push(vertices.length - 4, vertices.length - 3, vertices.length - 2,
-                     vertices.length - 2, vertices.length - 1, vertices.length - 4);
-
         // for each face's normal, if there is a voxel directly in front
         // of the normal, skip face gen.
+
+        // Bug, indexing quirks
       }
     }
 
     this.vertices = new Float32Array(vertices);
-    this.indices = new Uint32Array(indices);
 
-    const device = this.world.renderer.device;
+    const renderer = this.world.renderer;
 
-    this.vertexBuffer = device.createBuffer({
-      size: vertices.byteLength,
+    this.vertexBuffer = renderer.device.createBuffer({
+      size: 2359296,
       usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
     });
 
-    device.queue.writeBuffer(this.vertexBuffer, 0, this.vertices);
+    renderer.device.queue.writeBuffer(this.vertexBuffer, 0, this.vertices);
 
-    this.indexBuffer = device.createBuffer({
-      size: indices.byteLength,
-      usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST
-    });
-
-    device.queue.writeBuffer(this.indexBuffer, 0, this.indices);
-
-    this.worldPosBuffer = device.createBuffer({
+    this.worldPosBuffer = renderer.device.createBuffer({
       size: 3 * 4,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
     });
 
-    device.queue.writeBuffer(this.worldPosBuffer, 0,
+    renderer.device.queue.writeBuffer(this.worldPosBuffer, 0,
       new Float32Array([this.minPos.x, this.minPos.y, this.minPos.z]));
 
-    this.bindGroup = device.createBindGroup({
-      layout: this.world.renderer.pipeline.getBindGroupLayout(0),
+    this.bindGroup = renderer.device.createBindGroup({
+      layout: renderer.pipeline.getBindGroupLayout(0),
       entries: [
         { binding: 0, resource: this.worldPosBuffer }
       ]

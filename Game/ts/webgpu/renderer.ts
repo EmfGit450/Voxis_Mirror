@@ -62,11 +62,10 @@ export class Renderer {
     App.Log("Configured GPUCanvasContext");
 
     this.shaderModule = this.device.createShaderModule({
-      label: "triangle mesh shader module",
       code: chunkShader
     });
 
-    App.Log("Created triangle shader module");
+    App.Log("Created shader module");
 
     this.depthTexture = this.device.createTexture({
       label: "depth texture",
@@ -76,7 +75,6 @@ export class Renderer {
     });
 
     this.pipeline = this.device.createRenderPipeline({
-      label: "triangle mesh pipeline",
       layout: "auto",
       vertex: {
         module: this.shaderModule,
@@ -110,7 +108,7 @@ export class Renderer {
       }
     });
 
-    App.Log("Created triangle rendering pipeline");
+    App.Log("Created rendering pipeline");
 
 
     this.cameraMatrixBuffer = this.device.createBuffer({
@@ -136,7 +134,6 @@ export class Renderer {
 
 
     this.renderPassDescriptor = {
-      label: 'renderPassDescriptor for triangle meshes',
       colorAttachments: [
         {
           view: this.ctx.getCurrentTexture().createView(),
@@ -190,7 +187,7 @@ export class Renderer {
     const firstColAttachment = this.renderPassDescriptor.colorAttachments[Symbol.iterator]().next().value;
     firstColAttachment.view = this.ctx.getCurrentTexture().createView() as GPUTextureView;
 
-    const encoder = this.device.createCommandEncoder({ label: "command encoder" });
+    const encoder = this.device.createCommandEncoder({});
 
     const pass = encoder.beginRenderPass(this.renderPassDescriptor);
     pass.setPipeline(this.pipeline);
@@ -199,8 +196,7 @@ export class Renderer {
     for (const chunk of this.world!.chunks) {
       pass.setBindGroup(0, chunk.bindGroup);
       pass.setVertexBuffer(0, chunk.vertexBuffer);
-      pass.setIndexBuffer(chunk.indexBuffer, "uint32"); // matches Uint32Array
-      pass.drawIndexed(chunk.indices.length);
+      pass.draw(chunk.vertices.length);
     }
 
     pass.end();

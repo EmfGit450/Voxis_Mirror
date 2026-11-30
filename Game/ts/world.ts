@@ -27,6 +27,4 @@ export class World {
     App.Log(`Added a chunk to world`);
   }
 
-  addChunk()
-
 }
