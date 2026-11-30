@@ -67,7 +67,7 @@ export class MeshData {
 
     this.worldMatrix = matmul4x4(transMat, matmul4x4(rotationMat, scaleMat));
 
-    
+
   }
 
 }
@@ -91,7 +91,7 @@ function packVertex(x: number, y: number, z: number,
     ((y & 0x3f) << 6) |
     ((z & 0x3f) << 12) |
     ((normal & 0x7) << 18) |
-    ((materialId & 0x7ff) << 21)
+    ((typeId & 0x7ff) << 21)
   ) >>> 0;
 }
 
@@ -103,11 +103,11 @@ function normalToDelta(normal: Normal) {
       return CHUNK_EXTENT;
     case Normal.PosZ:
       return CHUNK_EXTENT ** 2;
-    case Normal.PosX:
+    case Normal.NegX:
       return -1;
-    case Normal.PosY:
+    case Normal.NegY:
       return -CHUNK_EXTENT;
-    case Normal.PosZ:
+    case Normal.NegZ:
       return -(CHUNK_EXTENT ** 2);
   }
 }
@@ -117,12 +117,13 @@ function pushFace(out: number[], start: Vector3, normal: Normal): number[] {
 
   switch (normal) {
     case Normal.PosX:
-       out.push(
+      out.push(
         packVertex(x + 0.5, y + 0.5, z - 0.5, Normal.PosX),
         packVertex(x + 0.5, y + 0.5, z + 0.5, Normal.PosX),
         packVertex(x + 0.5, y - 0.5, z + 0.5, Normal.PosX),
         packVertex(x + 0.5, y - 0.5, z - 0.5, Normal.PosX)
       );
+      break;
 
     case Normal.NegX:
        out.push(
@@ -131,6 +132,7 @@ function pushFace(out: number[], start: Vector3, normal: Normal): number[] {
         packVertex(x - 0.5, y + 0.5, z + 0.5, Normal.NegX),
         packVertex(x - 0.5, y + 0.5, z - 0.5, Normal.NegX)
       );
+      break;
 
     case Normal.PosY:
        out.push(
@@ -139,6 +141,7 @@ function pushFace(out: number[], start: Vector3, normal: Normal): number[] {
         packVertex(x + 0.5, y + 0.5, z + 0.5, Normal.PosY),
         packVertex(x + 0.5, y + 0.5, z - 0.5, Normal.PosY)
       );
+      break;
 
     case Normal.NegY:
        out.push(
@@ -147,6 +150,7 @@ function pushFace(out: number[], start: Vector3, normal: Normal): number[] {
         packVertex(x + 0.5, y - 0.5, z + 0.5, Normal.NegY),
         packVertex(x - 0.5, y - 0.5, z + 0.5, Normal.NegY)
       );
+      break;
 
     case Normal.PosZ:
       out.push(
@@ -155,6 +159,7 @@ function pushFace(out: number[], start: Vector3, normal: Normal): number[] {
         packVertex(x + 0.5, y + 0.5, z + 0.5, Normal.PosZ),
         packVertex(x - 0.5, y + 0.5, z + 0.5, Normal.PosZ)
       );
+      break;
 
     case Normal.NegZ:
       out.push(
@@ -163,10 +168,11 @@ function pushFace(out: number[], start: Vector3, normal: Normal): number[] {
         packVertex(x + 0.5, y + 0.5, z - 0.5, Normal.NegZ),
         packVertex(x + 0.5, y - 0.5, z - 0.5, Normal.NegZ)
       );
+      break;
   }
 }
 
-class Chunk {
+export class Chunk {
   world: World;
 
   data: Uint16Array;
@@ -181,6 +187,8 @@ class Chunk {
   vertexBuffer: GPUBuffer;
   indexBuffer: GPUBuffer;
   worldPosBuffer: GPUBuffer;
+
+  bindGroup: GPUBindGroup;
 
   constructor(worldPos: Vector3, data: Uint16Array, world: World) {
     this.world = world;
@@ -247,7 +255,14 @@ class Chunk {
     });
 
     device.queue.writeBuffer(this.worldPosBuffer, 0,
-                             new Float32Array([this.minPos.x, this.minPos.y, this.minPos.z]));
+      new Float32Array([this.minPos.x, this.minPos.y, this.minPos.z]));
+
+    this.bindGroup = device.createBindGroup({
+      layout: this.world.renderer.pipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: this.worldPosBuffer }
+      ]
+    });
 
     this.world.addChunk(this);
   }

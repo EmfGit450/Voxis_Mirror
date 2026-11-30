@@ -3,7 +3,7 @@ import { clamp } from "../math";
 import { MeshData, Chunk } from "../objects";
 import { World } from "../world";
 
-import { basicShader } from "./shaders"
+import { chunkShader } from "./shaders"
 
 export class Renderer {
   canvas: HTMLCanvasElement;
@@ -63,7 +63,7 @@ export class Renderer {
 
     this.shaderModule = this.device.createShaderModule({
       label: "triangle mesh shader module",
-      code: basicShader
+      code: chunkShader
     });
 
     App.Log("Created triangle shader module");
@@ -193,12 +193,11 @@ export class Renderer {
     const encoder = this.device.createCommandEncoder({ label: "command encoder" });
 
     const pass = encoder.beginRenderPass(this.renderPassDescriptor);
-
+    pass.setPipeline(this.pipeline);
     pass.setBindGroup(1, this.uniformsBindGroup);
 
-    for (const chunk of this.world.chunks) {
-      pass.setPipeline(this.pipeline);
-      pass.setBindGroup(0, chunk.)
+    for (const chunk of this.world!.chunks) {
+      pass.setBindGroup(0, chunk.bindGroup);
       pass.setVertexBuffer(0, chunk.vertexBuffer);
       pass.setIndexBuffer(chunk.indexBuffer, "uint32"); // matches Uint32Array
       pass.drawIndexed(chunk.indices.length);

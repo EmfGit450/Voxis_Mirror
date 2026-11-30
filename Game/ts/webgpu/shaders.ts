@@ -7,10 +7,10 @@ export const chunkShader = `
   struct VSOutput {
     @builtin(position) pos: vec4f,
     @location(0) normal: vec3f,
-    @location(1) typeId: vec4f
+    @location(1) typeId: u32
   }
 
-  const NORMALS: array<vec3f> = (
+  const NORMALS: array<vec3f, 6> = array<vec3f, 6>(
     vec3f(1, 0, 0),
     vec3f(0, 1, 0),
     vec3f(0, 0, 1),
