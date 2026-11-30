@@ -167,6 +167,21 @@ export class Camera {
     this.updateCameraMatrix();
   }
 
+  lookAt(target: Vector3) {
+    const direction = subtract(target, this.position);
+
+    // Avoid changing the view if target is exactly at the camera position.
+    if (direction.x === 0 && direction.y === 0 && direction.z === 0) return;
+
+    const forward = normalized(direction);
+
+    this.rotation.y = Math.atan2(forward.x, -forward.z);
+    this.rotation.z = Math.asin(clamp(-1, 1, forward.y));
+
+    this.applyRotatation();
+  }
+
+
   updateCameraMatrix() {
     this.cameraMatrix[0] = this.right.x;
     this.cameraMatrix[4] = this.right.y;
