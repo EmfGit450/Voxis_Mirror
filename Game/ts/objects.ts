@@ -95,7 +95,7 @@ function packVertex(x: number, y: number, z: number,
   ) >>> 0;
 
   //6 bits for x, 6 for y, 6 for z,
-  //3 for normal, 10 for typeId
+  //3 for normal, 11 for typeId
 }
 
 function normalToDelta(normal: Normal) {
@@ -230,14 +230,24 @@ export class Chunk {
       const cz = this.minPos.z + z + 0.5;
 
       for (let f = 0; f < 6; f++) {
-        if (data[i + normalToDelta(f as Normal)]) continue;
+        const step = i + normalToDelta(f as Normal);
+
+        const x2 = step % CHUNK_EXTENT;
+        const z2 = Math.floor(step / (CHUNK_EXTENT * CHUNK_EXTENT));
+        const y2 = Math.floor(step / CHUNK_EXTENT) % CHUNK_EXTENT;
+
+        if (f > 2) {
+          if (f == 3 && x2 == x - 1) continue;
+          else if (f == 4 && y2 == y - 1) continue;
+          else if (f == 5 && z2 == z - 1) continue;
+        }
+        else {
+          if (f == 0 && x2 == x + 1) continue;
+          else if (f == 1 && y2 == y + 1) continue;
+          else if (f == 2 && z2 == z + 1) continue;
+        }
 
         pushFace(vertices, { x: cx, y: cy, z: cz }, f as Normal);
-
-        // for each face's normal, if there is a voxel directly in front
-        // of the normal, skip face gen.
-
-        // Bug, indexing quirks
       }
     }
 
@@ -250,7 +260,7 @@ export class Chunk {
       usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
     });
 
-    renderer.device.queue.writeBuffer(this.vertexBuffer, 0, this.vertices);
+    renderer.device.queue.writeBuffer(this.vertexBuffer, 0, this.vertices as Float32Array<ArrayBuffer>);
 
     this.worldPosBuffer = renderer.device.createBuffer({
       size: 3 * 4,
