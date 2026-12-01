@@ -38,7 +38,7 @@ for (let z = 0; z < SIZE; z++) {
 
 console.log(voxels.length); // 32768
 
-  const test = new Chunk({ x: 0, y: -100, z: -100 }, voxels, world);
+  const test = new Chunk({ x: 0, y: -50, z: -100 }, voxels, world);
 
   camera.lookAt({x: 0, y: 0, z: 0});
 

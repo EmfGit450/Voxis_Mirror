@@ -24,9 +24,9 @@ export const chunkShader = `
   fn vs(@location(0) packed: u32) -> VSOutput {
     var vsOut: VSOutput;
 
-    let x = f32(packed & 63u);
-    let y = f32((packed >> 6u) & 63u);
-    let z = f32((packed >> 12u) & 63u);
+    let x = f32(packed & 63u) - 0.5;
+    let y = f32((packed >> 6u) & 63u) - 0.5;
+    let z = f32((packed >> 12u) & 63u) - 0.5;
     let normal = (packed >> 18u) & 7u;
     let typeId = packed >> 21u;
 

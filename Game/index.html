@@ -6,11 +6,40 @@
 
     <title>Voxis</title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap"
+      rel="stylesheet"
+    />
+
     <link rel="stylesheet" href="main.css"/>
   </head>
 
   <body>
+    <div class="reorient-device-banner">
+      <svg
+        id="reorient-device-banner-svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="#FFF"
+        stroke-width="1"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="feather feather-smartphone"
+      >
+        <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+        <line x1="12" y1="18" x2="12.01" y2="18" />
+      </svg>
+
+      <span>Reorient your device</span>
+    </div>
+
     <canvas id="renderCanvas"></canvas>
+
+    <div class="joystick"></div>
   </body>
 
   <script type="module" src="./dist/main.js"></script>

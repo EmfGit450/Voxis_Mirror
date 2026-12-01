@@ -87,9 +87,9 @@ enum Normal {
 function packVertex(x: number, y: number, z: number,
                     normal: Normal, typeId: number = 1) {
   return (
-    (x & 0x3f) |
-    ((y & 0x3f) << 6) |
-    ((z & 0x3f) << 12) |
+    ((x + 0.5) & 0x3f) |
+    (((y + 0.5) & 0x3f) << 6) |
+    (((z + 0.5) & 0x3f) << 12) |
     ((normal & 0x7) << 18) |
     ((typeId & 0x7ff) << 21)
   ) >>> 0;

@@ -2,11 +2,59 @@ html, body {
   margin: 0;
   padding: 0;
   overflow: hidden;
+
+  font-family: "DM Sans";
+  color: #fff;
+
+  touch-action: none;
+  user-select: none;
+}
+
+.reorient-device-banner {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  width: 100dvw;
+  height: 100dvh;
+  scale: 1.2;
+
+  background: #090909;
+  font-size: 1rem;
+}
+
+#reorient-device-banner-svg {
+  width: 4rem;
+  height: 4rem;
+  flex: 0 0 auto;
 }
 
 #renderCanvas {
   width: 100dvw;
   height: 100dvh;
-  user-select: none;
-  touch-action: none;
+  z-index: 0;
+}
+
+@media (orientation: portrait) {
+  .reorient-device-banner {
+    display: flex;
+  }
+}
+
+
+.joystick {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+
+  background: #fff;
+
+  height: 10rem;
+  width: 10rem;
 }
